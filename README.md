@@ -17,19 +17,19 @@ processes. Every result describes a simulated workload.
 ## Project status (from actual runs)
 
 | Check | Result |
-| --- | --- |
-| C++ engine configure + Release build | Passed (CMake 4.5.1, Ninja, g++ 13.3.0, C++20) |
-| C++ tests (GoogleTest / CTest) | **61/61 passed** |
-| Backend tests (Pytest, real engine subprocess) | **107 passed** (1 warning) |
-| Frontend typecheck / lint / production build | **Passed**, no lint warnings or errors |
-| Frontend unit tests (Vitest) | **46/46 passed** in 6 files |
-| Engine and API benchmarks | Measured; see [docs/performance.md](docs/performance.md) |
-| Real backend ↔ C++ communication | Verified via `/api/health`, Pytest integration tests and live API benchmark calls |
-| Interactive browser workflows | Verified in remote Chromium for all 10 pages; 17 screenshots in `docs/screenshots/` |
-| Playwright CLI suite | **Not executed end-to-end**: browser launch failed in this environment with missing `libglib-2.0.so.0` and no root to install system libraries. The 8-test spec lists and typechecks; see limitations below. |
-| Windows PowerShell scripts and local validation | **Executed successfully on Windows 11**: setup and development startup passed; MSVC 2022 C++20 engine build passed; CTest 61/61 passed; backend tests 107 passed; frontend tests 46/46 passed; typecheck, lint and production build passed. Windows GitHub Actions workflow authored, not run on GitHub. |
-| Docker Compose / Dockerfiles | **Authored, not built or run** (Docker not available) |
-| GitHub Actions workflows | **Authored, not run** on GitHub from this environment |
+|---|---|
+| C++ engine configure + Release build | Passed on Linux and Windows 11 (MSVC 2022); C++20 |
+| C++ tests (GoogleTest / CTest) | 61/61 passed |
+| Backend tests (Pytest, real engine subprocess) | 107 passed |
+| Frontend typecheck / lint / production build | Passed |
+| Frontend unit tests (Vitest) | 46/46 passed in 6 files |
+| Engine and API benchmarks | Measured; see docs/performance.md |
+| Real backend ↔ C++ communication | Verified through API health, integration tests and live API calls |
+| Interactive browser workflows | All 10 pages verified; 17 screenshots in docs/screenshots/ |
+| Playwright end-to-end tests | 8/8 passed locally on Windows and passed in Linux GitHub Actions |
+| Windows PowerShell scripts and local validation | Setup, development startup, MSVC engine build, CTest, backend tests, frontend tests, typecheck, lint and production build passed on Windows 11 |
+| GitHub Actions | All 5 checks passed on the latest push: Linux backend, Linux C++ engine, Linux frontend, Linux Playwright E2E and Windows validation |
+| Docker Compose / Dockerfiles | Authored, not built or run |
 
 Full details, methodology and caveats are in
 [docs/build-report.md](docs/build-report.md) and
@@ -188,11 +188,7 @@ Or run the manual commands: `cmake -S engine -B engine/build
 `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000`, and
 `npm ci` + `npm run dev` in `frontend/`.
 
-> **Windows status:** the scripts and the Windows workflow are authored for
-> Windows but were **not executed on a Windows machine** during this build.
-> See [scripts/README.md](scripts/README.md) and
-> [docs/testing-strategy.md](docs/testing-strategy.md). Run
-> `scripts/run-tests.ps1` on Windows to validate that path.
+> **Windows status:** Setup, development startup, MSVC 2022 C++20 engine build, CTest (61/61), backend tests (107), frontend tests (46/46), typecheck, lint and production build were executed successfully on Windows 11. The Windows GitHub Actions validation job also passed. See [scripts/README.md](scripts/README.md) and [docs/testing-strategy.md](docs/testing-strategy.md).
 
 ## Environment variables
 
@@ -246,14 +242,7 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-The spec `frontend/e2e/minios.spec.ts` contains 8 serial workflows. It lists
-and typechecks, but **the Playwright runner could not execute it here**:
-Chromium failed to launch with missing shared library `libglib-2.0.so.0`, and
-installing system packages needs root access that was not available. All ten
-pages were instead verified interactively in a remote Chromium session through
-the preview environment; those results and screenshots are recorded in
-[docs/testing-strategy.md](docs/testing-strategy.md). The E2E suite should be
-validated in CI or on a machine with browser libraries.
+The spec `frontend/e2e/minios.spec.ts` contains 8 serial end-to-end workflows. All 8 tests passed locally on Windows 11 and the Linux Playwright E2E GitHub Actions job also passed. The suite covers dashboard loading, CPU scheduling, algorithm comparison, memory management, virtual memory, deadlock analysis, simulation history, settings and documentation. See [docs/testing-strategy.md](docs/testing-strategy.md) for testing details.
 
 ## Performance
 
@@ -330,13 +319,9 @@ machine with Docker before relying on this path.
   auth and TLS.
 - The resource-allocation graph drawing supports up to 10 processes and 10
   resources; larger inputs show the complete edge list and cycles instead.
-- The virtual-memory step table shows the first 100 steps; the slider reaches
-  all steps. Backend reference strings are capped at 10,000 entries; request
-  bodies at 1,000,000 bytes; engine timeout defaults to 5 seconds.
-- Playwright E2E runner, Windows scripts/workflow and Docker setup are
-  unverified in this environment, as described above.
-- Benchmark results are single-machine measurements, not cross-platform
-  comparisons.
+- The virtual-memory step table shows the first 100 steps; the slider reaches all steps. Backend reference strings are capped at 10,000 entries; request bodies at 1,000,000 bytes; engine timeout defaults to 5 seconds.
+- Docker setup has been authored but not built or run. Windows validation and Playwright E2E tests have passed on Windows 11, and the Linux GitHub Actions checks have passed.
+- Benchmark results are single-machine measurements, not cross-platform comparisons.
 
 ## Documentation
 
