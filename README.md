@@ -27,7 +27,7 @@ processes. Every result describes a simulated workload.
 | Real backend ↔ C++ communication | Verified via `/api/health`, Pytest integration tests and live API benchmark calls |
 | Interactive browser workflows | Verified in remote Chromium for all 10 pages; 17 screenshots in `docs/screenshots/` |
 | Playwright CLI suite | **Not executed end-to-end**: browser launch failed in this environment with missing `libglib-2.0.so.0` and no root to install system libraries. The 8-test spec lists and typechecks; see limitations below. |
-| Windows PowerShell scripts and workflow | **Authored, not executed on Windows** (no Windows machine available) |
+| Windows PowerShell scripts and local validation | **Executed successfully on Windows 11**: setup and development startup passed; MSVC 2022 C++20 engine build passed; CTest 61/61 passed; backend tests 107 passed; frontend tests 46/46 passed; typecheck, lint and production build passed. Windows GitHub Actions workflow authored, not run on GitHub. |
 | Docker Compose / Dockerfiles | **Authored, not built or run** (Docker not available) |
 | GitHub Actions workflows | **Authored, not run** on GitHub from this environment |
 
