@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: C++ engine (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DMINIOS_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build engine/build --parallel
+      - name: Test
+        run: ctest --test-dir engine/build --output-on-failure
+
+  backend:
+    name: Backend (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      MINIOS_ENGINE_PATH: ${{ github.workspace }}/engine/build/minios-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Build C++ engine
+        run: |
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DMINIOS_BUILD_TESTS=OFF
+          cmake --build engine/build --parallel
+      - name: Install Python dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Run Pytest
+        working-directory: backend
+        run: python -m pytest -q
+
+  frontend:
+    name: Frontend checks (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  e2e:
+    name: Playwright E2E (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      MINIOS_ENGINE_PATH: ${{ github.workspace }}/engine/build/minios-engine
+      BACKEND_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build C++ engine
+        run: |
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DMINIOS_BUILD_TESTS=OFF
+          cmake --build engine/build --parallel
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Install frontend dependencies and Chromium
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run E2E against a live backend
+        run: |
+          set -euo pipefail
+          cd backend
+          MINIOS_DATABASE_URL="sqlite:////tmp/minios-ci.db" \
+            python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+            > /tmp/minios-ci-backend.log 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" 2>/dev/null || true; cat /tmp/minios-ci-backend.log' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          cd ../frontend
+          npm run test:e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore

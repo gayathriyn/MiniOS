@@ -1,0 +1,15 @@
+.git
+.gitignore
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.next
+**/test-results
+**/playwright-report
+engine/build
+backend/minios.db
+*.db
+*.sqlite*
+*.zip
+docs/screenshots

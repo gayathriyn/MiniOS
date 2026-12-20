@@ -1,0 +1,5 @@
+{
+  "process_id": "A",
+  "size": 200,
+  "strategy": "first_fit"
+}

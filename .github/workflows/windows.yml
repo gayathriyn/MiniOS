@@ -1,0 +1,55 @@
+name: Windows validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows build and checks
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      MINIOS_ENGINE_PATH: ${{ github.workspace }}/engine/build/minios-engine.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # setup.ps1 creates backend/.venv, installs Python and npm packages, and
+      # runs build-engine.ps1 (CMake configure with the default Visual Studio
+      # generator, Release build, CTest).
+      - name: Run setup.ps1
+        run: pwsh -NoProfile -File scripts/setup.ps1
+
+      # run-tests.ps1 reuses the built engine, runs ctest, Pytest, frontend
+      # typecheck/lint/Vitest and the production build.
+      - name: Run test suite through run-tests.ps1
+        run: pwsh -NoProfile -File scripts/run-tests.ps1 -SkipBuild
+
+      - name: Parse start-dev.ps1 and benchmark.py
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "scripts/start-dev.ps1"), [ref]$tokens, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          python -m py_compile scripts/benchmark.py
