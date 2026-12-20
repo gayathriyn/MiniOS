@@ -39,8 +39,8 @@ test.describe("MiniOS end-to-end workflows", () => {
     await page.getByRole("button", { name: /Execute simulation/i }).click();
     await expect(page.getByRole("heading", { name: "Schedule results" })).toBeVisible();
     await expect(page.getByTestId("gantt-segment")).toHaveCount(4);
-    await expect(page.getByText("First Come First Served").first()).toBeVisible();
-    await expect(page.getByRole("cell", { name: "P4", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Schedule results" }).getByText("First Come First Served")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Schedule results" }).getByRole("cell", { name: "P4", exact: true })).toBeVisible();
     await expect(metricCard(page, "Avg waiting time")).toContainText("5.5");
     await expect(metricCard(page, "CPU utilization")).toContainText("100.0%");
 
