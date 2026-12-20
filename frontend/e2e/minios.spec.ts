@@ -26,7 +26,7 @@ test.describe("MiniOS end-to-end workflows", () => {
   test("2-3. add a process, execute FCFS and export the simulation JSON", async ({ page }) => {
     await page.goto("/scheduling");
     await expect(page.getByRole("heading", { name: "CPU scheduling lab" })).toBeVisible();
-    await expect(page.getByText("Runs processes in arrival order.")).toBeVisible();
+    await expect(page.getByLabel("Scheduling algorithm", { exact: true })).toHaveValue("fcfs");
     await expect(page.getByLabel("Process 1 burst time")).toHaveValue("5");
 
     await page.getByRole("button", { name: "Add process" }).click();
@@ -65,7 +65,7 @@ test.describe("MiniOS end-to-end workflows", () => {
 
   test("4. execute Round Robin with a two-unit quantum", async ({ page }) => {
     await page.goto("/scheduling");
-    await expect(page.getByText("Runs processes in arrival order.")).toBeVisible();
+    await expect(page.getByLabel("Scheduling algorithm", { exact: true })).toHaveValue("fcfs");
     await expect(page.getByLabel("Process 1 burst time")).toHaveValue("5");
     await page.getByLabel("Scheduling algorithm", { exact: true }).selectOption("round_robin");
     await page.getByLabel("Round Robin quantum", { exact: true }).fill("2");
@@ -108,8 +108,10 @@ test.describe("MiniOS end-to-end workflows", () => {
     await expect(page.getByRole("heading", { name: "Memory management lab" })).toBeVisible();
 
     const createPoolButton = page.getByRole("button", { name: "Create pool", exact: true });
+    const newPoolButton = page.getByRole("button", { name: "New pool", exact: true });
+    await expect(createPoolButton.or(newPoolButton)).toBeVisible();
     if (!(await createPoolButton.isVisible())) {
-      await page.getByRole("button", { name: "New pool" }).click();
+      await newPoolButton.click();
     }
     await expect(createPoolButton).toBeVisible();
     const poolName = `e2e-pool-${Date.now()}`;
